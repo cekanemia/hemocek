@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HemoCek — Kalkulator Skrining Anemia &amp; Status Gizi</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            tosca: {
+              50: '#f0fdfa',
+              100: '#ccfbf1',
+              200: '#99f6e4',
+              500: '#14b8a6',
+              600: '#0d9488',
+              700: '#0f766e',
+              800: '#115e59',
+              900: '#134e4a',
+            },
+            merah: {
+              50: '#fef2f2',
+              100: '#fee2e2',
+              200: '#fecaca',
+              500: '#ef4444',
+              600: '#dc2626',
+              700: '#b91c1c',
+              800: '#991b1b',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    html { scroll-behavior: smooth; }
+    body { font-family: 'Inter', system-ui, sans-serif; }
+    .card-shadow { box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 8px 24px -8px rgba(13, 148, 136, 0.08); }
+    .input-base {
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .input-base:focus {
+      outline: none;
+      border-color: #0d9488;
+      box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.18);
+    }
+    .toggle-checkbox:checked {
+      background-color: #0d9488;
+      border-color: #0d9488;
+    }
+    .accordion-content {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.25s ease, opacity 0.25s ease;
+      opacity: 0;
+    }
+    .accordion-content.open {
+      max-height: 1600px;
+      opacity: 1;
+    }
+    @media print {
+      body { background: #fff !important; }
+      .no-print { display: none !important; }
+      .print-full { grid-column: span 12 / span 12 !important; position: static !important; }
+      .card-shadow { box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
+      #printHeader { display: block !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-gradient-to-r from-tosca-800 via-tosca-700 to-tosca-600 text-white border-b-4 border-merah-600 no-print">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-white/15 backdrop-blur flex items-center justify-center border border-white/20 shrink-0">
+          <svg class="w-6 h-6 text-merah-200" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight leading-tight flex items-center gap-2">
+            Hemo<span class="text-merah-200">Cek</span>
+            <span class="text-[11px] font-semibold uppercase tracking-wider bg-merah-600 text-white px-2 py-0.5 rounded-full">WHO 2024</span>
+          </h1>
+          <p class="text-xs sm:text-sm text-tosca-50/90">Kalkulator Skrining Anemia &amp; Status Gizi Otomatis — Semua Usia</p>
+        </div>
+      </div>
+
+      <nav class="flex items-center gap-2 text-xs sm:text-sm">
+        <button type="button" id="btnPrint" class="inline-flex items-center gap-1.5 bg-white/15 hover:bg-white/25 text-white font-medium px-3 py-2 rounded-lg transition border border-white/20">
+          <i data-lucide="printer" class="w-4 h-4"></i>
+          <span>Cetak / PDF</span>
+        </button>
+        <button type="button" id="btnReset" class="inline-flex items-center gap-1.5 bg-merah-600 hover:bg-merah-700 text-white font-medium px-3 py-2 rounded-lg transition">
+          <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+          <span>Reset</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Print-only header -->
+  <div id="printHeader" class="hidden max-w-4xl mx-auto px-6 pt-6 pb-2 border-b-2 border-tosca-700">
+    <div class="flex items-center justify-between">
+      <div>
+        <h1 class="text-2xl font-bold text-tosca-800">HemoCek — Hasil Skrining Anemia &amp; Status Gizi</h1>
+        <p class="text-xs text-slate-600">Acuan: WHO Guideline on Haemoglobin Cutoffs 2024 &amp; Kemenkes RI</p>
+      </div>
+      <div class="text-right text-xs text-slate-500" id="printDate"></div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <main class="max-w-6xl mx-auto w-full px-4 sm:px-6 py-6 flex-1">
+
+    <!-- Quick Sample Bar -->
+    <div class="no-print mb-5 flex flex-wrap items-center justify-between gap-2 bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-xs sm:text-sm">
+      <div class="flex items-center gap-2 text-slate-600">
+        <i data-lucide="sparkles" class="w-4 h-4 text-tosca-600 shrink-0"></i>
+        <span>Coba cepat dengan contoh data:</span>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" data-preset="remaja" class="preset-btn px-2.5 py-1 rounded-lg border border-tosca-200 bg-tosca-50 hover:bg-tosca-100 text-tosca-800 font-medium transition">Remaja Putri (Hb 10,8)</button>
+        <button type="button" data-preset="hamil" class="preset-btn px-2.5 py-1 rounded-lg border border-merah-200 bg-merah-50 hover:bg-merah-100 text-merah-700 font-medium transition">Ibu Hamil T2 (Tanpa Lab)</button>
+        <button type="button" data-preset="balita" class="preset-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-medium transition">Balita 18 Bulan</button>
+        <button type="button" data-preset="dewasa" class="preset-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-medium transition">Pria Dewasa</button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- LEFT COLUMN: INPUT FORM -->
+      <section class="lg:col-span-7 space-y-5 no-print" aria-label="Formulir Input Data">
+
+        <!-- Card 1: Data Dasar & Antropometri -->
+        <div class="bg-white rounded-2xl border border-slate-200 card-shadow overflow-hidden">
+          <div class="px-5 py-3.5 bg-tosca-50 border-b border-tosca-100 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <span class="w-6 h-6 rounded-full bg-tosca-700 text-white text-xs font-bold flex items-center justify-center">1</span>
+              <h2 class="font-bold text-tosca-900 text-sm sm:text-base">Data Dasar &amp; Pengukuran Tubuh</h2>
+            </div>
+            <span class="text-[11px] font-semibold uppercase tracking-wide text-tosca-700 bg-white px-2 py-0.5 rounded border border-tosca-200">Wajib</span>
+          </div>
+
+          <div class="p-5 space-y-4">
+            <!-- Gender -->
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">Jenis Kelamin</label>
+              <div class="grid grid-cols-2 gap-2.5" role="radiogroup" aria-label="Jenis Kelamin">
+                <button type="button" data-gender="P" class="gender-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border-2 text-sm font-semibold transition border-tosca-600 bg-tosca-50 text-tosca-800">
+                  <i data-lucide="user" class="w-4 h-4"></i>
+                  <span>Perempuan</span>
+                </button>
+                <button type="button" data-gender="L" class="gender-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border-2 text-sm font-semibold transition border-slate-200 bg-white text-slate-600 hover:border-slate-300">
+                  <i data-lucide="user" class="w-4 h-4"></i>
+                  <span>Laki-laki</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Age -->
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label class="text-xs font-semibold text-slate-700 uppercase tracking-wide">Usia (minimal 6 bulan)</label>
+                <span id="ageGroupBadge" class="text-[11px] font-medium text-tosca-700 bg-tosca-50 px-2 py-0.5 rounded-full border border-tosca-200">—</span>
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div class="relative">
+                  <input type="number" id="ageYears" min="0" max="120" step="1" placeholder="0" class="input-base w-full rounded-xl border border-slate-300 py-2.5 pl-3.5 pr-14 text-sm font-semibold text-slate-900" />
+                  <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-500">tahun</span>
+                </div>
+                <div class="relative">
+                  <input type="number" id="ageMonths" min="0" max="11" step="1" placeholder="0" class="input-base w-full rounded-xl border border-slate-300 py-2.5 pl-3.5 pr-14 text-sm font-semibold text-slate-900" />
+                  <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-500">bulan</span>
+                </div>
+              </div>
+              <p id="ageError" class="hidden mt-1.5 text-xs text-merah-600 font-medium"></p>
+            </div>
+
+            <!-- Pregnancy Status (Conditional: Female >= 12 yrs) -->
+            <div id="pregnancyWrapper" class="hidden rounded-xl bg-merah-50/70 border border-merah-200 p-3.5">
+              <label for="pregnancy" class="block text-xs font-semibold text-merah-800 uppercase tracking-wide mb-1.5">Status Kehamilan</label>
+              <select id="pregnancy" class="input-base w-full rounded-lg border border-merah-200 bg-white py-2 px-3 text-sm font-medium text-slate-800">
+                <option value="none">Tidak sedang hamil</option>
+                <option value="t1">Hamil Trimester 1 (≤ 13 minggu)</option>
+                <option value="t2">Hamil Trimester 2 (14 – 27 minggu)</option>
+                <option value="t3">Hamil Trimester 3 (≥ 28 minggu)</option>
+              </select>
+            </div>
+
+            <!-- Weight & Height -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+              <div>
+                <label for="weight" class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">Berat Badan</label>
+                <div class="relative">
+                  <input type="number" id="weight" min="2" max="300" step="0.1" placeholder="Contoh: 52" class="input-base w-full rounded-xl border border-slate-300 py-2.5 pl-3.5 pr-12 text-sm font-semibold text-slate-900" />
+                  <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-500">kg</span>
+                </div>
+              </div>
+              <div>
+                <label for="height" class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">Tinggi / Panjang Badan</label>
+                <div class="relative">
+                  <input type="number" id="height" min="40" max="250" step="0.1" placeholder="Contoh: 158" class="input-base w-full rounded-xl border border-slate-300 py-2.5 pl-3.5 pr-12 text-sm font-semibold text-slate-900" />
+                  <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-500">cm</span>
+                </div>
+                <p id="heightHint" class="hidden mt-1 text-xs text-merah-600 font-medium"></p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 2: Skrining Gejala Klinis & Faktor Risiko -->
+        <div class="bg-white rounded-2xl border border-slate-200 card-shadow overflow-hidden">
+          <div class="px-5 py-3.5 bg-tosca-50 border-b border-tosca-100 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <span class="w-6 h-6 rounded-full bg-tosca-700 text-white text-xs font-bold flex items-center justify-center">2</span>
+              <h2 class="font-bold text-tosca-900 text-sm sm:text-base">Indikator Klinis &amp; Faktor Risiko</h2>
+            </div>
+            <span class="text-[11px] font-semibold uppercase tracking-wide text-slate-600 bg-white px-2 py-0.5 rounded border border-slate-200">Tanpa Lab</span>
+          </div>
+
+          <div class="p-5">
+            <p class="text-xs text-slate-500 mb-3">Centang gejala atau kebiasaan yang dialami. Sangat berguna jika belum memiliki hasil uji lab Hb.</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5" id="symptomsGrid">
+              <label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-slate-200 hover:border-tosca-300 hover:bg-tosca-50/40 cursor-pointer transition">
+                <input type="checkbox" class="symptom-cb mt-0.5 w-4 h-4 rounded accent-teal-600" data-weight="2" value="konjungtiva" />
+                <span class="text-xs sm:text-sm text-slate-700 leading-snug"><strong class="font-semibold text-slate-800">Kelopak mata / konjungtiva pucat</strong><br/><span class="text-[11px] text-slate-500">Tanda fisik utama</span></span>
+              </label>
+
+              <label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-slate-200 hover:border-tosca-300 hover:bg-tosca-50/40 cursor-pointer transition">
+                <input type="checkbox" class="symptom-cb mt-0.5 w-4 h-4 rounded accent-teal-600" data-weight="2" value="telapak" />
+                <span class="text-xs sm:text-sm text-slate-700 leading-snug"><strong class="font-semibold text-slate-800">Telapak tangan / kuku / bibir pucat</strong><br/><span class="text-[11px] text-slate-500">Tanda fisik utama</span></span>
+              </label>
+
+              <label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-slate-200 hover:border-tosca-300 hover:bg-tosca-50/40 cursor-pointer transition">
+                <input type="checkbox" class="symptom-cb mt-0.5 w-4 h-4 rounded accent-teal-600" data-weight="1" value="5l" />
+                <span class="text-xs sm:text-sm text-slate-700 leading-snug"><strong class="font-semibold text-slate-800">Gejala 5L</strong><br/><span class="text-[11px] text-slate-500">Lemah, Letih, Lesu, Lelah, Lalai</span></span>
+              </label>
+
+              <label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-slate-200 hover:border-tosca-300 hover:bg-tosca-50/40 cursor-pointer transition">
+                <input type="checkbox" class="symptom-cb mt-0.5 w-4 h-4 rounded accent-teal-600" data-weight="1" value="pusing" />
+                <span class="text-xs sm:text-sm text-slate-700 leading-snug"><strong class="font-semibold text-slate-800">Sering pusing / berkunang-kunang</strong><br/><span class="text-[11px] text-slate-500">Terutama saat berdiri cepat</span></span>
+              </label>
+
+              <label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-slate-200 hover:border-merah-300 hover:bg-merah-50/40 cursor-pointer transition">
+                <input type="checkbox" class="symptom-cb mt-0.5 w-4 h-4 rounded accent-red-600" data-weight="3" value="sesak" />
+                <span class="text-xs sm:text-sm text-slate-700 leading-snug"><strong class="font-semibold text-merah-700">Sesak / jantung berdebar</strong><br/><span class="text-[11px] text-slate-500">Saat aktivitas ringan / istirahat</span></span>
+              </label>
+
+              <label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-slate-200 hover:border-tosca-300 hover:bg-tosca-50/40 cursor-pointer transition">
+                <input type="checkbox" class="symptom-cb mt-0.5 w-4 h-4 rounded accent-teal-600" data-weight="1" value="teh" />
+                <span class="text-xs sm:text-sm text-slate-700 leading-snug"><strong class="font-semibold text-slate-800">Minum teh / kopi dekat jam makan</strong><br/><span class="text-[11px] text-slate-500">Menghambat penyerapan zat besi</span></span>
+              </label>
+
+              <label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-slate-200 hover:border-tosca-300 hover:bg-tosca-50/40 cursor-pointer transition sm:col-span-2">
+                <input type="checkbox" class="symptom-cb mt-0.5 w-4 h-4 rounded accent-teal-600" data-weight="1" value="asupan" />
+                <span class="text-xs sm:text-sm text-slate-700 leading-snug"><strong class="font-semibold text-slate-800">Jarang konsumsi protein hewani / tidak rutin TTD</strong> <span class="text-[11px] text-slate-500">(daging, hati, ikan, telur, atau Tablet Tambah Darah bagi remaja putri/ibu hamil)</span></span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 3: Data Opsional (Uji Lab & LILA) -->
+        <div class="bg-white rounded-2xl border border-slate-200 card-shadow overflow-hidden">
+          <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <span class="w-6 h-6 rounded-full bg-merah-600 text-white text-xs font-bold flex items-center justify-center">3</span>
+              <h2 class="font-bold text-slate-800 text-sm sm:text-base">Pemeriksaan Tambahan</h2>
+            </div>
+            <span class="text-[11px] font-semibold uppercase tracking-wide text-merah-700 bg-merah-50 px-2 py-0.5 rounded border border-merah-200">Opsional</span>
+          </div>
+
+          <div class="divide-y divide-slate-200">
+            <!-- Toggle Lab Hb -->
+            <div class="p-5">
+              <label class="flex items-center justify-between cursor-pointer select-none">
+                <div class="flex items-center gap-2.5">
+                  <i data-lucide="test-tube-2" class="w-5 h-5 text-merah-600"></i>
+                  <div>
+                    <p class="font-semibold text-sm text-slate-800">Punya Hasil Uji Lab Hemoglobin (Hb)?</p>
+                    <p class="text-xs text-slate-500">Aktifkan untuk penentuan status anemia sesuai ambang batas WHO 2024</p>
+                  </div>
+                </div>
+                <input type="checkbox" id="toggleLab" class="w-5 h-5 accent-teal-600 rounded cursor-pointer shrink-0 ml-3" />
+              </label>
+
+              <div id="labSection" class="hidden mt-4 pt-4 border-t border-slate-100 space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                      <label for="hbValue" class="text-xs font-semibold text-slate-700 uppercase tracking-wide">Kadar Hemoglobin (Hb)</label>
+                      <select id="hbUnit" class="text-[11px] font-semibold text-tosca-700 bg-tosca-50 border border-tosca-200 rounded px-1.5 py-0.5 cursor-pointer">
+                        <option value="g/dL">g/dL</option>
+                        <option value="g/L">g/L</option>
+                      </select>
+                    </div>
+                    <input type="number" id="hbValue" step="0.1" min="1" max="250" placeholder="Contoh: 11.5" class="input-base w-full rounded-xl border border-slate-300 py-2.5 px-3.5 text-sm font-semibold text-slate-900" />
+                  </div>
+
+                  <div>
+                    <label for="elevation" class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">Ketinggian Tempat Tinggal</label>
+                    <select id="elevation" class="input-base w-full rounded-xl border border-slate-300 bg-white py-2.5 px-3 text-sm font-medium text-slate-800">
+                      <option value="0">1 – 499 m (Dataran rendah / normal)</option>
+                      <option value="4">500 – 999 m (−0,4 g/dL)</option>
+                      <option value="8">1.000 – 1.499 m (−0,8 g/dL)</option>
+                      <option value="11">1.500 – 1.999 m (−1,1 g/dL)</option>
+                      <option value="14">2.000 – 2.499 m (−1,4 g/dL)</option>
+                      <option value="18">2.500 – 2.999 m (−1,8 g/dL)</option>
+                      <option value="21">3.000 – 3.499 m (−2,1 g/dL)</option>
+                      <option value="25">3.500 – 3.999 m (−2,5 g/dL)</option>
+                      <option value="29">4.000 – 4.499 m (−2,9 g/dL)</option>
+                      <option value="33">&gt; 4.500 m (−3,3 g/dL)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label for="smoking" class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">Kebiasaan Merokok (untuk koreksi WHO 2024)</label>
+                  <select id="smoking" class="input-base w-full rounded-xl border border-slate-300 bg-white py-2.5 px-3 text-sm font-medium text-slate-800">
+                    <option value="0">Tidak merokok (0 g/dL)</option>
+                    <option value="3">Merokok &lt; 10 batang/hari atau tidak tahu jumlahnya (−0,3 g/dL)</option>
+                    <option value="5">Merokok 10 – 19 batang/hari (−0,5 g/dL)</option>
+                    <option value="6">Merokok &gt; 20 batang/hari (−0,6 g/dL)</option>
+                  </select>
+                </div>
+
+                <!-- Sub-optional: Mentzer Index -->
+                <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5">
+                  <label class="flex items-center justify-between cursor-pointer select-none">
+                    <span class="text-xs font-semibold text-slate-700">Tambahkan MCV &amp; RBC (Hitung Indeks Mentzer)</span>
+                    <input type="checkbox" id="toggleMentzer" class="w-4 h-4 accent-teal-600 rounded cursor-pointer" />
+                  </label>
+                  <div id="mentzerSection" class="hidden grid grid-cols-2 gap-3 mt-3">
+                    <div>
+                      <label for="mcv" class="block text-[11px] font-semibold text-slate-600 mb-1">MCV (fL)</label>
+                      <input type="number" id="mcv" step="0.1" min="40" max="150" placeholder="Contoh: 74" class="input-base w-full rounded-lg border border-slate-300 bg-white py-2 px-3 text-sm font-semibold" />
+                    </div>
+                    <div>
+                      <label for="rbc" class="block text-[11px] font-semibold text-slate-600 mb-1">RBC (juta/mm³)</label>
+                      <input type="number" id="rbc" step="0.01" min="1" max="10" placeholder="Contoh: 4.5" class="input-base w-full rounded-lg border border-slate-300 bg-white py-2 px-3 text-sm font-semibold" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Toggle LILA -->
+            <div class="p-5">
+              <label class="flex items-center justify-between cursor-pointer select-none">
+                <div class="flex items-center gap-2.5">
+                  <i data-lucide="ruler" class="w-5 h-5 text-tosca-600"></i>
+                  <div>
+                    <p class="font-semibold text-sm text-slate-800">Punya Pengukuran LILA?</p>
+                    <p class="text-xs text-slate-500">Lingkar Lengan Atas untuk deteksi risiko KEK</p>
+                  </div>
+                </div>
+                <input type="checkbox" id="toggleLila" class="w-5 h-5 accent-teal-600 rounded cursor-pointer shrink-0 ml-3" />
+              </label>
+
+              <div id="lilaSection" class="hidden mt-4 pt-4 border-t border-slate-100">
+                <label for="lilaValue" class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">Lingkar Lengan Atas (LILA)</label>
+                <div class="relative max-w-xs">
+                  <input type="number" id="lilaValue" step="0.1" min="5" max="70" placeholder="Contoh: 22.5" class="input-base w-full rounded-xl border border-slate-300 py-2.5 pl-3.5 pr-12 text-sm font-semibold text-slate-900" />
+                  <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-500">cm</span>
+                </div>
+                <p class="mt-1.5 text-[11px] text-slate-500">Batas risiko Kurang Energi Kronis (KEK) Kemenkes RI untuk perempuan usia subur (15–49 thn) &amp; ibu hamil adalah <strong>&lt; 23,5 cm</strong>.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT COLUMN: LIVE RESULTS PANEL -->
+      <aside class="lg:col-span-5 lg:sticky lg:top-6 space-y-4 print-full" aria-label="Hasil Analisis Otomatis" id="resultsPanel">
+        <div class="bg-white rounded-2xl border border-slate-200 card-shadow overflow-hidden">
+          <div class="px-5 py-3.5 bg-gradient-to-r from-tosca-700 to-tosca-600 text-white flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <i data-lucide="activity" class="w-4 h-4 text-merah-200"></i>
+              <h2 class="font-bold text-sm sm:text-base">Hasil Analisis Otomatis</h2>
+            </div>
+            <span class="text-[11px] font-medium bg-white/15 px-2 py-0.5 rounded-full">Real-Time</span>
+          </div>
+
+          <div class="p-5 space-y-4" id="resultContent">
+            <!-- Dynamically rendered -->
+          </div>
+        </div>
+
+        <!-- Medical Disclaimer Card -->
+        <div class="rounded-xl bg-slate-100 border border-slate-200 px-4 py-3 text-[11px] sm:text-xs text-slate-600 leading-relaxed flex gap-2.5">
+          <i data-lucide="shield-alert" class="w-4 h-4 text-tosca-700 shrink-0 mt-0.5"></i>
+          <p><strong>Catatan Penting:</strong> Kalkulator ini hanya untuk skrining awal dan edukasi kesehatan, bukan pengganti diagnosis dokter. Jika hasil menunjukkan risiko sedang/berat atau keluhan mengganggu, segera periksakan diri ke Puskesmas atau dokter. Tidak ada data yang disimpan ke server—semua perhitungan terjadi di perangkat Anda.</p>
+        </div>
+      </aside>
+    </div>
+
+    <!-- EVIDENCE / FORMULA SECTION (ala MDCalc) -->
+    <section class="mt-8 bg-white rounded-2xl border border-slate-200 card-shadow overflow-hidden no-print">
+      <button type="button" id="evidenceToggle" class="w-full px-5 py-4 flex items-center justify-between text-left hover:bg-slate-50 transition">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="book-open-check" class="w-5 h-5 text-tosca-700"></i>
+          <div>
+            <h3 class="font-bold text-slate-900 text-sm sm:text-base">Rumus, Ambang Batas WHO 2024 &amp; Referensi</h3>
+            <p class="text-xs text-slate-500">Klik untuk melihat dasar medis dan tabel perhitungan yang dipakai aplikasi ini</p>
+          </div>
+        </div>
+        <i data-lucide="chevron-down" id="evidenceIcon" class="w-5 h-5 text-slate-500 transition-transform"></i>
+      </button>
+
+      <div id="evidenceContent" class="accordion-content border-t border-slate-200">
+        <div class="p-5 space-y-6 text-xs sm:text-sm text-slate-700">
+          <!-- Formulas Grid -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="rounded-xl bg-tosca-50/60 border border-tosca-200 p-4">
+              <h4 class="font-bold text-tosca-900 mb-1.5">1. Rumus IMT (Indeks Massa Tubuh)</h4>
+              <p class="font-mono text-xs bg-white border border-tosca-100 rounded-lg px-3 py-2 text-tosca-900 mb-2">
+                IMT = Berat Badan (kg) ÷ [Tinggi Badan (m)]²
+              </p>
+              <p class="text-xs text-slate-600">Dewasa (≥18 thn) memakai klasifikasi Kemenkes RI: Sangat Kurus (&lt;17,0), Kurus (17,0–18,4), Normal (18,5–25,0), Gemuk (25,1–27,0), Obesitas (&gt;27,0). Anak/remaja (&lt;18 thn) sebaiknya dicocokkan dengan grafik Z-score IMT/U Permenkes No. 2/2020.</p>
+            </div>
+            <div class="rounded-xl bg-merah-50/60 border border-merah-200 p-4">
+              <h4 class="font-bold text-merah-800 mb-1.5">2. Indeks Mentzer (Opsional)</h4>
+              <p class="font-mono text-xs bg-white border border-merah-100 rounded-lg px-3 py-2 text-merah-900 mb-2">
+                Indeks Mentzer = MCV (fL) ÷ RBC (juta/mm³)
+              </p>
+              <p class="text-xs text-slate-600">Membantu skrining awal anemia mikrositik: nilai <strong>&gt; 13</strong> lebih mengarah pada anemia defisiensi besi, sedangkan <strong>&lt; 13</strong> lebih mengarah pada dugaan talasemia (perlu konfirmasi dokter/lab).</p>
+            </div>
+          </div>
+
+          <!-- WHO 2024 Table -->
+          <div>
+            <h4 class="font-bold text-slate-900 mb-2">3. Ambang Batas Hemoglobin WHO 2024 (dalam g/dL)</h4>
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-tosca-700 text-white">
+                  <tr>
+                    <th class="px-3 py-2.5 font-semibold">Kelompok Usia / Kondisi</th>
+                    <th class="px-3 py-2.5 font-semibold">Normal</th>
+                    <th class="px-3 py-2.5 font-semibold">Ringan</th>
+                    <th class="px-3 py-2.5 font-semibold">Sedang</th>
+                    <th class="px-3 py-2.5 font-semibold">Berat</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                  <tr><td class="px-3 py-2">Anak 6 – 23 bulan</td><td class="px-3 py-2 font-medium text-tosca-700">≥ 10,5</td><td class="px-3 py-2">9,5 – 10,4</td><td class="px-3 py-2">7,0 – 9,4</td><td class="px-3 py-2 text-merah-700 font-medium">&lt; 7,0</td></tr>
+                  <tr class="bg-slate-50/70"><td class="px-3 py-2">Anak 24 – 59 bulan</td><td class="px-3 py-2 font-medium text-tosca-700">≥ 11,0</td><td class="px-3 py-2">10,0 – 10,9</td><td class="px-3 py-2">7,0 – 9,9</td><td class="px-3 py-2 text-merah-700 font-medium">&lt; 7,0</td></tr>
+                  <tr><td class="px-3 py-2">Anak 5 – 11 tahun</td><td class="px-3 py-2 font-medium text-tosca-700">≥ 11,5</td><td class="px-3 py-2">11,0 – 11,4</td><td class="px-3 py-2">8,0 – 10,9</td><td class="px-3 py-2 text-merah-700 font-medium">&lt; 8,0</td></tr>
+                  <tr class="bg-slate-50/70"><td class="px-3 py-2">Anak 12 – 14 tahun (L/P)</td><td class="px-3 py-2 font-medium text-tosca-700">≥ 12,0</td><td class="px-3 py-2">11,0 – 11,9</td><td class="px-3 py-2">8,0 – 10,9</td><td class="px-3 py-2 text-merah-700 font-medium">&lt; 8,0</td></tr>
+                  <tr><td class="px-3 py-2">Perempuan ≥ 15 thn (tidak hamil)</td><td class="px-3 py-2 font-medium text-tosca-700">≥ 12,0</td><td class="px-3 py-2">11,0 – 11,9</td><td class="px-3 py-2">8,0 – 10,9</td><td class="px-3 py-2 text-merah-700 font-medium">&lt; 8,0</td></tr>
+                  <tr class="bg-slate-50/70"><td class="px-3 py-2">Laki-laki ≥ 15 thn</td><td class="px-3 py-2 font-medium text-tosca-700">≥ 13,0</td><td class="px-3 py-2">11,0 – 12,9</td><td class="px-3 py-2">8,0 – 10,9</td><td class="px-3 py-2 text-merah-700 font-medium">&lt; 8,0</td></tr>
+                  <tr><td class="px-3 py-2">Ibu hamil Trimester 1 (≤ 13 mgg)</td><td class="px-3 py-2 font-medium text-tosca-700">≥ 11,0</td><td class="px-3 py-2">10,0 – 10,9</td><td class="px-3 py-2">7,0 – 9,9</td><td class="px-3 py-2 text-merah-700 font-medium">&lt; 7,0</td></tr>
+                  <tr class="bg-slate-50/70"><td class="px-3 py-2">Ibu hamil Trimester 2 (14 – 27 mgg)</td><td class="px-3 py-2 font-medium text-tosca-700">≥ 10,5</td><td class="px-3 py-2">9,5 – 10,4</td><td class="px-3 py-2">7,0 – 9,4</td><td class="px-3 py-2 text-merah-700 font-medium">&lt; 7,0</td></tr>
+                  <tr><td class="px-3 py-2">Ibu hamil Trimester 3 (≥ 28 mgg)</td><td class="px-3 py-2 font-medium text-tosca-700">≥ 11,0</td><td class="px-3 py-2">10,0 – 10,9</td><td class="px-3 py-2">7,0 – 9,9</td><td class="px-3 py-2 text-merah-700 font-medium">&lt; 7,0</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="mt-2 text-[11px] text-slate-500">Sumber: <em>WHO Guideline on haemoglobin cutoffs to define anaemia in individuals and populations (2024)</em> &amp; <em>Kemenkes RI (P2PTM)</em>. Untuk usia &gt; 65 tahun, WHO 2024 tidak memisahkan batas baru secara khusus sehingga kalkulator memakai acuan dewasa dengan catatan konsultasi klinis.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="mt-8 border-t border-slate-200 bg-white py-4 text-center text-xs text-slate-500 no-print">
+    HemoCek &bull; 100% statis &amp; privat (tidak menyimpan data pribadi) &bull; Acuan WHO 2024 &amp; Kemenkes RI
+  </footer>
+
+  <script>
+    const state = {
+      gender: 'P',
+      ageYears: '',
+      ageMonths: '',
+      pregnancy: 'none',
+      weight: '',
+      height: '',
+      symptoms: new Set(),
+      useLab: false,
+      hbValue: '',
+      hbUnit: 'g/dL',
+      elevation: 0,
+      smoking: 0,
+      useMentzer: false,
+      mcv: '',
+      rbc: '',
+      useLila: false,
+      lilaValue: '',
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function formatId(num, decimals = 1) {
+      if (!Number.isFinite(num)) return '-';
+      return num.toFixed(decimals).replace('.', ',');
+    }
+
+    function getTotalMonths() {
+      const y = state.ageYears === '' ? NaN : parseFloat(state.ageYears);
+      const m = state.ageMonths === '' ? 0 : parseFloat(state.ageMonths);
+      if (Number.isNaN(y) && state.ageMonths === '') return null;
+      const years = Number.isNaN(y) ? 0 : Math.max(0, y);
+      const months = Number.isNaN(m) ? 0 : Math.max(0, m);
+      return years * 12 + months;
+    }
+
+    function getWhoCutoff(totalMonths, gender, pregnancy) {
+      if (totalMonths === null || totalMonths < 6) return null;
+
+      if (gender === 'P' && totalMonths >= 144 && pregnancy !== 'none') {
+        if (pregnancy === 't1') return { label: 'Ibu Hamil Trimester 1', normal: 11.0, mildMin: 10.0, modMin: 7.0 };
+        if (pregnancy === 't2') return { label: 'Ibu Hamil Trimester 2', normal: 10.5, mildMin: 9.5, modMin: 7.0 };
+        return { label: 'Ibu Hamil Trimester 3', normal: 11.0, mildMin: 10.0, modMin: 7.0 };
+      }
+
+      if (totalMonths <= 23) return { label: 'Anak 6–23 bulan', normal: 10.5, mildMin: 9.5, modMin: 7.0 };
+      if (totalMonths <= 59) return { label: 'Anak 24–59 bulan', normal: 11.0, mildMin: 10.0, modMin: 7.0 };
+      if (totalMonths <= 143) return { label: 'Anak 5–11 tahun', normal: 11.5, mildMin: 11.0, modMin: 8.0 };
+      if (totalMonths <= 179) return { label: 'Remaja 12–14 tahun', normal: 12.0, mildMin: 11.0, modMin: 8.0 };
+
+      const isOlder = totalMonths > 65 * 12;
+      if (gender === 'L') {
+        return {
+          label: isOlder ? 'Laki-laki (>65 thn)*' : 'Laki-laki (15–65 thn)',
+          normal: 13.0, mildMin: 11.0, modMin: 8.0, olderNote: isOlder
+        };
+      }
+      return {
+        label: isOlder ? 'Perempuan (>65 thn)*' : 'Perempuan tidak hamil (15–65 thn)',
+        normal: 12.0, mildMin: 11.0, modMin: 8.0, olderNote: isOlder
+      };
+    }
+
+    function getImtEvaluation(imt, totalMonths, pregnancy) {
+      if (totalMonths !== null && pregnancy !== 'none') {
+        return {
+          status: 'Perlu Penilaian Khusus Kehamilan',
+          badgeClass: 'bg-tosca-100 text-tosca-800 border-tosca-200',
+          barClass: 'bg-tosca-600',
+          advice: 'Untuk ibu hamil, evaluasi berat badan sebaiknya menggunakan <strong>IMT pra-hamil</strong> dan grafik kenaikan berat badan selama kehamilan di buku KIA/bidan.'
+        };
+      }
+      if (totalMonths !== null && totalMonths < 18 * 12) {
+        return {
+          status: 'Cek Grafik IMT/U (Permenkes No. 2/2020)',
+          badgeClass: 'bg-tosca-100 text-tosca-800 border-tosca-200',
+          barClass: 'bg-tosca-600',
+          advice: 'Untuk usia di bawah 18 tahun, nilai IMT tidak memakai kategori dewasa secara langsung. Cocokkan angka IMT ini dengan tabel <strong>Z-score IMT/U</strong> sesuai usia dan jenis kelamin di Puskesmas atau Posyandu.'
+        };
+      }
+      if (imt < 17.0) {
+        return {
+          status: 'Sangat Kurus (Kekurangan BB Tingkat Berat)',
+          badgeClass: 'bg-merah-100 text-merah-800 border-merah-200',
+          barClass: 'bg-merah-600',
+          advice: 'Tingkatkan asupan energi dan protein hewani secara bertahap dengan porsi kecil tapi sering. Disarankan berkonsultasi ke ahli gizi/Puskesmas untuk menyingkirkan penyebab medis dan mencegah anemia.'
+        };
+      }
+      if (imt < 18.5) {
+        return {
+          status: 'Kurus (Kekurangan BB Tingkat Ringan)',
+          badgeClass: 'bg-amber-100 text-amber-800 border-amber-200',
+          barClass: 'bg-amber-500',
+          advice: 'Perbanyak makanan padat gizi (nasi/karbohidrat kompleks, telur, ikan, daging, kacang-kacangan, dan lemak sehat). Kekurangan gizi ringan dapat meningkatkan risiko anemia.'
+        };
+      }
+      if (imt <= 25.0) {
+        return {
+          status: 'Normal / Ideal',
+          badgeClass: 'bg-tosca-100 text-tosca-800 border-tosca-200',
+          barClass: 'bg-tosca-600',
+          advice: 'Pertahankan pola makan seimbang sesuai panduan <em>Isi Piringku</em>, cukup minum air putih, istirahat cukup, dan aktivitas fisik rutin minimal 30 menit/hari.'
+        };
+      }
+      if (imt <= 27.0) {
+        return {
+          status: 'Gemuk (Kelebihan BB Tingkat Ringan)',
+          badgeClass: 'bg-amber-100 text-amber-800 border-amber-200',
+          barClass: 'bg-amber-500',
+          advice: 'Mulai kurangi minuman manis, gorengan, dan porsi karbohidrat berlebih. Tetap penuhi zat besi dan protein tanpa lemak agar berat badan turun dengan sehat tanpa memicu anemia.'
+        };
+      }
+      return {
+        status: 'Obesitas (Kelebihan BB Tingkat Berat)',
+        badgeClass: 'bg-merah-100 text-merah-800 border-merah-200',
+        barClass: 'bg-merah-600',
+        advice: 'Konsultasikan program penurunan berat badan aman ke dokter atau ahli gizi. Perhatikan juga tanda kelelahan karena anemia tetap bisa terjadi pada kondisi obesitas.'
+      };
+    }
+
+    function getSymptomScore() {
+      let score = 0;
+      let hasRedFlag = false;
+      document.querySelectorAll('.symptom-cb:checked').forEach((cb) => {
+        score += Number(cb.dataset.weight || 1);
+        if (cb.value === 'sesak') hasRedFlag = true;
+      });
+      return { score, hasRedFlag, count: state.symptoms.size };
+    }
+
+    function getAnemiaAdvice(severity, totalMonths, gender, pregnancy, hasRedFlag) {
+      const items = [];
+      const isFemaleRepro = gender === 'P' && totalMonths !== null && totalMonths >= 12 * 12 && totalMonths <= 49 * 12;
+
+      if (severity === 'berat' || hasRedFlag) {
+        items.push('<strong class="text-merah-700">Segera ke fasilitas kesehatan/IGD:</strong> Hb sangat rendah atau keluhan sesak/berdebar membutuhkan pemeriksaan dokter segera.');
+      } else if (severity === 'sedang') {
+        items.push('Segera jadwalkan pemeriksaan lanjutan ke dokter/Puskesmas untuk mencari penyebab pasti (misalnya tes darah lengkap dan feritin).');
+      } else if (severity === 'ringan') {
+        items.push('Periksa ulang ke Puskesmas/klinik untuk memastikan penyebabnya dan tanyakan apakah perlu terapi <strong>Tablet Tambah Darah (TTD)</strong> harian sementara.');
+      } else if (severity === 'risiko_tinggi') {
+        items.push('Lakukan <strong>cek darah Hb di Puskesmas/lab</strong> untuk memastikan status anemia karena ditemukan cukup banyak tanda fisik/risiko klinis.');
+      } else if (severity === 'risiko_sedang') {
+        items.push('Pertimbangkan skrining Hb bila keluhan berlanjut lebih dari 1–2 minggu.');
+      }
+
+      if (totalMonths !== null && totalMonths < 24) {
+        items.push('Pastikan MPASI kaya zat besi hewani (hati ayam, daging sapi, ikan, telur) serta pantau tumbuh kembang di Posyandu.');
+      } else {
+        items.push('Perbanyak pangan sumber zat besi hewani (hati, daging merah, ikan, telur) dan pasangkan dengan <strong>vitamin C</strong> (jeruk, jambu biji, tomat) untuk membantu penyerapan.');
+      }
+
+      if (state.symptoms.has('teh')) {
+        items.push('Hindari minum teh atau kopi saat makan—beri jeda minimal <strong>1–2 jam</strong> setelah makan agar zat besi tidak terhambat.');
+      }
+
+      if (pregnancy !== 'none') {
+        items.push('Pada kehamilan, pastikan rutin kontrol ANC dan mengonsumsi TTD sesuai anjuran dokter/bidan (umumnya minimal 90 tablet selama kehamilan).');
+      } else if (isFemaleRepro && severity === 'normal') {
+        items.push('Remaja putri dan wanita usia subur dianjurkan menjaga kebiasaan minum TTD pencegahan (1 tablet/minggu) sesuai anjuran Kemenkes.');
+      } else if (severity === 'normal') {
+        items.push('Pertahankan pola makan gizi seimbang dan istirahat cukup; ulangi pemeriksaan Hb berkala bila muncul keluhan mudah lelah atau pusing.');
+      }
+
+      return items;
+    }
+
+    function updateAgeUI() {
+      const totalMonths = getTotalMonths();
+      const ageErr = $('ageError');
+      const badge = $('ageGroupBadge');
+      const pregWrap = $('pregnancyWrapper');
+
+      if (totalMonths === null) {
+        ageErr.classList.add('hidden');
+        badge.textContent = 'Belum diisi';
+        pregWrap.classList.add('hidden');
+        return;
+      }
+
+      if (totalMonths < 6) {
+        ageErr.textContent = 'Standar WHO 2024 berlaku mulai usia 6 bulan ke atas.';
+        ageErr.classList.remove('hidden');
+        badge.textContent = '< 6 bulan';
+        pregWrap.classList.add('hidden');
+        return;
+      }
+
+      ageErr.classList.add('hidden');
+      if (state.gender === 'P' && totalMonths >= 144 && totalMonths <= 55 * 12) {
+        pregWrap.classList.remove('hidden');
+      } else {
+        pregWrap.classList.add('hidden');
+        state.pregnancy = 'none';
+        $('pregnancy').value = 'none';
+      }
+
+      const cutoff = getWhoCutoff(totalMonths, state.gender, state.pregnancy);
+      badge.textContent = cutoff ? cutoff.label : '—';
+    }
+
+    function renderResults() {
+      const totalMonths = getTotalMonths();
+      const cutoff = getWhoCutoff(totalMonths, state.gender, state.pregnancy);
+      const container = $('resultContent');
+      const sections = [];
+
+      // Validate height typo (e.g. meters instead of cm)
+      const hRaw = state.height === '' ? NaN : parseFloat(state.height);
+      const hHint = $('heightHint');
+      if (!Number.isNaN(hRaw) && hRaw > 0 && hRaw < 3) {
+        hHint.textContent = 'Sepertinya Anda memasukkan meter. Masukkan dalam cm (contoh: 160).';
+        hHint.classList.remove('hidden');
+      } else {
+        hHint.classList.add('hidden');
+      }
+
+      // If no meaningful input yet
+      if (totalMonths === null && state.weight === '' && state.height === '' && (!state.useLab || state.hbValue === '')) {
+        container.innerHTML = `
+          <div class="text-center py-8 px-4">
+            <div class="w-12 h-12 mx-auto rounded-2xl bg-tosca-50 border border-tosca-200 flex items-center justify-center mb-3">
+              <svg class="w-6 h-6 text-tosca-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+            </div>
+            <p class="font-bold text-slate-800 text-sm mb-1">Siap Menghitung Otomatis</p>
+            <p class="text-xs text-slate-500 max-w-xs mx-auto leading-relaxed">Mulai isi usia, berat badan, dan tinggi badan di formulir kiri—atau klik salah satu tombol <strong>contoh data</strong> di atas untuk mencoba langsung.</p>
+          </div>
+        `;
+        return;
+      }
+
+      // 1. ANEMIA CARD (Lab or Clinical Risk)
+      const sym = getSymptomScore();
+      let hbEntered = false;
+      if (state.useLab && state.hbValue !== '') {
+        const rawInput = parseFloat(state.hbValue);
+        if (!Number.isNaN(rawInput) && rawInput > 0) {
+          hbEntered = true;
+          const rawGL = state.hbUnit === 'g/dL' ? rawInput * 10 : rawInput;
+          const adjGL = Number(state.elevation || 0) + Number(state.smoking || 0);
+          const finalGL = Math.max(0, rawGL - adjGL);
+          const rawGdL = rawGL / 10;
+          const adjGdL = adjGL / 10;
+          const finalGdL = finalGL / 10;
+
+          if (!cutoff) {
+            sections.push(`
+              <div class="rounded-xl border border-amber-200 bg-amber-50 p-4">
+                <p class="text-xs font-bold uppercase tracking-wide text-amber-800 mb-1">Status Anemia (WHO 2024)</p>
+                <p class="text-sm font-semibold text-amber-900">Lengkapi usia (≥ 6 bulan) untuk menentukan ambang batas Hb.</p>
+              </div>
+            `);
+          } else {
+            let status = 'Normal (Tidak Anemia)';
+            let sevKey = 'normal';
+            let cardCls = 'border-tosca-200 bg-tosca-50/70';
+            let pillCls = 'bg-tosca-700 text-white';
+            let textCls = 'text-tosca-900';
+
+            if (finalGdL < cutoff.modMin) {
+              status = 'Anemia Berat';
+              sevKey = 'berat';
+              cardCls = 'border-merah-500 bg-merah-50';
+              pillCls = 'bg-merah-600 text-white';
+              textCls = 'text-merah-900';
+            } else if (finalGdL < cutoff.mildMin) {
+              status = 'Anemia Sedang';
+              sevKey = 'sedang';
+              cardCls = 'border-merah-200 bg-merah-50/80';
+              pillCls = 'bg-merah-500 text-white';
+              textCls = 'text-merah-900';
+            } else if (finalGdL < cutoff.normal) {
+              status = 'Anemia Ringan';
+              sevKey = 'ringan';
+              cardCls = 'border-amber-300 bg-amber-50/80';
+              pillCls = 'bg-amber-500 text-white';
+              textCls = 'text-amber-900';
+            }
+
+            // Progress scale bar from 5 g/dL to 16 g/dL
+            const minBar = 5, maxBar = 16;
+            const pct = Math.min(100, Math.max(0, ((finalGdL - minBar) / (maxBar - minBar)) * 100));
+            const cutoffPct = Math.min(100, Math.max(0, ((cutoff.normal - minBar) / (maxBar - minBar)) * 100));
+            const advices = getAnemiaAdvice(sevKey, totalMonths, state.gender, state.pregnancy, sym.hasRedFlag);
+
+            sections.push(`
+              <div class="rounded-xl border-2 ${cardCls} p-4 space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <p class="text-[11px] font-bold uppercase tracking-wide text-slate-600">Status Anemia (Lab Hb &bull; WHO 2024)</p>
+                    <h3 class="text-lg font-extrabold ${textCls} leading-tight mt-0.5">${status}</h3>
+                  </div>
+                  <span class="shrink-0 text-xs font-bold px-2.5 py-1 rounded-full ${pillCls}">${formatId(finalGdL)} g/dL</span>
+                </div>
+
+                <!-- Visual Scale -->
+                <div>
+                  <div class="relative h-2.5 rounded-full bg-gradient-to-r from-merah-600 via-amber-400 to-tosca-500 overflow-visible">
+                    <div class="absolute top-[-3px] bottom-[-3px] w-0.5 bg-slate-800/70" style="left:${cutoffPct}%" title="Batas normal: ${formatId(cutoff.normal)} g/dL"></div>
+                    <div class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-4 h-4 rounded-full bg-white border-[3px] border-slate-900 shadow" style="left:${pct}%"></div>
+                  </div>
+                  <div class="flex justify-between text-[10px] font-medium text-slate-500 mt-1.5">
+                    <span>5,0 g/dL</span>
+                    <span>Batas normal: <strong class="text-slate-800">≥ ${formatId(cutoff.normal)} g/dL</strong></span>
+                    <span>16,0</span>
+                  </div>
+                </div>
+
+                <!-- Calculation Breakdown -->
+                <div class="grid grid-cols-3 gap-2 text-center bg-white/80 rounded-lg p-2 border border-slate-200/70 text-[11px]">
+                  <div>
+                    <span class="text-slate-500 block">Hb Mentah</span>
+                    <strong class="text-slate-800">${formatId(rawGdL)} g/dL</strong>
+                  </div>
+                  <div>
+                    <span class="text-slate-500 block">Koreksi</span>
+                    <strong class="${adjGdL > 0 ? 'text-merah-700' : 'text-slate-700'}">${adjGdL > 0 ? '−' + formatId(adjGdL) : '0,0'} g/dL</strong>
+                  </div>
+                  <div>
+                    <span class="text-slate-500 block">Hb Final</span>
+                    <strong class="text-tosca-800">${formatId(finalGdL)} g/dL</strong>
+                  </div>
+                </div>
+
+                ${cutoff.olderNote ? `<p class="text-[11px] text-slate-600 italic">*WHO 2024 belum menetapkan batas terpisah untuk usia &gt;65 tahun; nilai di atas memakai acuan dewasa.</p>` : ''}
+
+                <!-- Advice -->
+                <div class="pt-2 border-t border-slate-200/80">
+                  <p class="text-[11px] font-bold uppercase tracking-wide text-slate-600 mb-1.5">Saran Kesehatan</p>
+                  <ul class="space-y-1.5 text-xs text-slate-700 list-disc pl-4 leading-relaxed">
+                    ${advices.map(a => `<li>${a}</li>`).join('')}
+                  </ul>
+                </div>
+              </div>
+            `);
+          }
+        }
+      }
+
+      if (!hbEntered) {
+        let riskLabel = 'Risiko Klinis Rendah';
+        let riskKey = 'normal';
+        let cardCls = 'border-tosca-200 bg-tosca-50/70';
+        let pillCls = 'bg-tosca-700 text-white';
+        let textCls = 'text-tosca-900';
+
+        if (sym.hasRedFlag || sym.score >= 5) {
+          riskLabel = 'Risiko Klinis Tinggi';
+          riskKey = 'risiko_tinggi';
+          cardCls = 'border-merah-400 bg-merah-50';
+          pillCls = 'bg-merah-600 text-white';
+          textCls = 'text-merah-900';
+        } else if (sym.score >= 2) {
+          riskLabel = 'Risiko Klinis Sedang';
+          riskKey = 'risiko_sedang';
+          cardCls = 'border-amber-300 bg-amber-50/80';
+          pillCls = 'bg-amber-500 text-white';
+          textCls = 'text-amber-900';
+        }
+
+        const advices = getAnemiaAdvice(riskKey, totalMonths, state.gender, state.pregnancy, sym.hasRedFlag);
+        sections.push(`
+          <div class="rounded-xl border-2 ${cardCls} p-4 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <p class="text-[11px] font-bold uppercase tracking-wide text-slate-600">Skrining Anemia (Mode Tanpa Lab)</p>
+                <h3 class="text-lg font-extrabold ${textCls} leading-tight mt-0.5">${riskLabel}</h3>
+              </div>
+              <span class="shrink-0 text-xs font-bold px-2.5 py-1 rounded-full ${pillCls}">Skor ${sym.score}</span>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              Karena hasil uji lab Hb belum diisi, hasil ini hanya menilai <strong>risiko berdasarkan gejala &amp; faktor kebiasaan</strong>. Kepastian status anemia tetap memerlukan cek Hb.
+            </p>
+            <div class="pt-2 border-t border-slate-200/80">
+              <p class="text-[11px] font-bold uppercase tracking-wide text-slate-600 mb-1.5">Saran Kesehatan</p>
+              <ul class="space-y-1.5 text-xs text-slate-700 list-disc pl-4 leading-relaxed">
+                ${advices.map(a => `<li>${a}</li>`).join('')}
+              </ul>
+            </div>
+          </div>
+        `);
+      }
+
+      // 2. IMT CARD
+      const w = state.weight === '' ? NaN : parseFloat(state.weight);
+      const hCm = state.height === '' ? NaN : parseFloat(state.height);
+      if (!Number.isNaN(w) && !Number.isNaN(hCm) && w > 0 && hCm >= 30) {
+        const hM = hCm / 100;
+        const imt = w / (hM * hM);
+        const evalImt = getImtEvaluation(imt, totalMonths, state.pregnancy);
+        sections.push(`
+          <div class="rounded-xl border border-slate-200 bg-white p-4 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <p class="text-[11px] font-bold uppercase tracking-wide text-slate-500">Status Gizi &bull; IMT</p>
+                <div class="flex items-baseline gap-1.5 mt-0.5">
+                  <span class="text-2xl font-extrabold text-slate-900">${formatId(imt)}</span>
+                  <span class="text-xs font-medium text-slate-500">kg/m²</span>
+                </div>
+              </div>
+              <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full border text-right leading-tight ${evalImt.badgeClass}">${evalImt.status}</span>
+            </div>
+            <p class="text-[11px] text-slate-500 font-mono bg-slate-50 rounded-lg px-2.5 py-1.5 border border-slate-100">
+              ${formatId(w)} kg ÷ (${formatId(hM, 2)} m)² = ${formatId(imt)} kg/m²
+            </p>
+            <p class="text-xs text-slate-700 leading-relaxed">${evalImt.advice}</p>
+          </div>
+        `);
+      }
+
+      // 3. LILA CARD (Optional)
+      if (state.useLila && state.lilaValue !== '') {
+        const lila = parseFloat(state.lilaValue);
+        if (!Number.isNaN(lila) && lila > 0) {
+          const isWus = state.gender === 'P' && (totalMonths === null || (totalMonths >= 15 * 12 && totalMonths <= 49 * 12) || state.pregnancy !== 'none');
+          if (isWus) {
+            const isKek = lila < 23.5;
+            sections.push(`
+              <div class="rounded-xl border ${isKek ? 'border-merah-200 bg-merah-50/70' : 'border-tosca-200 bg-tosca-50/60'} p-4 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <div>
+                    <p class="text-[11px] font-bold uppercase tracking-wide text-slate-600">Status LILA (Risiko KEK)</p>
+                    <h4 class="text-base font-extrabold ${isKek ? 'text-merah-800' : 'text-tosca-900'}">${isKek ? 'Berisiko KEK (< 23,5 cm)' : 'Normal (≥ 23,5 cm)'}</h4>
+                  </div>
+                  <span class="text-sm font-extrabold px-2.5 py-1 rounded-lg bg-white border ${isKek ? 'border-merah-200 text-merah-700' : 'border-tosca-200 text-tosca-700'}">${formatId(lila)} cm</span>
+                </div>
+                <p class="text-xs text-slate-700 leading-relaxed">
+                  ${isKek
+                    ? 'Tingkatkan asupan kalori dan protein harian (makanan tambahan bergizi), serta konsultasikan ke Puskesmas/ahli gizi karena risiko KEK erat kaitannya dengan anemia.'
+                    : 'Ukuran lingkar lengan atas berada di atas ambang batas risiko KEK. Pertahankan asupan gizi seimbang.'}
+                </p>
+              </div>
+            `);
+          } else {
+            sections.push(`
+              <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <p class="text-[11px] font-bold uppercase tracking-wide text-slate-600">Pengukuran LILA</p>
+                  <span class="text-sm font-bold text-slate-800">${formatId(lila)} cm</span>
+                </div>
+                <p class="text-xs text-slate-600 leading-relaxed">Ambang batas KEK &lt; 23,5 cm Kemenkes RI ditujukan khusus bagi <strong>perempuan usia subur (15–49 thn) &amp; ibu hamil</strong>. Untuk usia/jenis kelamin lain, konsultasikan interpretasinya dengan tenaga kesehatan.</p>
+              </div>
+            `);
+          }
+        }
+      }
+
+      // 4. MENTZER INDEX CARD (Optional)
+      if (state.useLab && state.useMentzer && state.mcv !== '' && state.rbc !== '') {
+        const mcv = parseFloat(state.mcv);
+        const rbc = parseFloat(state.rbc);
+        if (!Number.isNaN(mcv) && !Number.isNaN(rbc) && mcv > 0 && rbc > 0) {
+          const idx = mcv / rbc;
+          const isThal = idx < 13;
+          const isEq = Math.abs(idx - 13) < 0.05;
+          sections.push(`
+            <div class="rounded-xl border border-slate-200 bg-white p-4 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <p class="text-[11px] font-bold uppercase tracking-wide text-slate-500">Indeks Mentzer (Skrining Mikrositik)</p>
+                  <h4 class="text-sm font-bold text-slate-900 mt-0.5">
+                    ${isEq ? 'Batas Inkonklusif (≈ 13)' : isThal ? 'Lebih Mengarah ke Dugaan Talasemia (< 13)' : 'Lebih Mengarah ke Defisiensi Besi (> 13)'}
+                  </h4>
+                </div>
+                <span class="text-sm font-extrabold px-2.5 py-1 rounded-lg bg-tosca-50 text-tosca-800 border border-tosca-200">${formatId(idx)}</span>
+              </div>
+              <p class="text-xs text-slate-600 leading-relaxed">
+                Indeks ini hanya alat bantu awal bila MCV rendah (&lt; 80 fL). Konfirmasi diagnosis selalu membutuhkan pemeriksaan lanjutan seperti feritin serum atau elektroforesis Hb oleh dokter.
+              </p>
+            </div>
+          `);
+        }
+      }
+
+      container.innerHTML = sections.join('');
+    }
+
+    function syncAndRender() {
+      updateAgeUI();
+      renderResults();
+    }
+
+    // Bind Gender Buttons
+    document.querySelectorAll('.gender-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.gender = btn.dataset.gender;
+        document.querySelectorAll('.gender-btn').forEach((b) => {
+          const active = b.dataset.gender === state.gender;
+          b.className = `gender-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border-2 text-sm font-semibold transition ${
+            active
+              ? 'border-tosca-600 bg-tosca-50 text-tosca-800'
+              : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+          }`;
+        });
+        syncAndRender();
+      });
+    });
+
+    // Bind Basic Inputs
+    ['ageYears', 'ageMonths', 'pregnancy', 'weight', 'height', 'hbValue', 'hbUnit', 'elevation', 'smoking', 'mcv', 'rbc', 'lilaValue'].forEach((id) => {
+      const el = $(id);
+      if (!el) return;
+      el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => {
+        state[id] = el.value;
+        syncAndRender();
+      });
+    });
+
+    // Symptoms checkboxes
+    document.querySelectorAll('.symptom-cb').forEach((cb) => {
+      cb.addEventListener('change', () => {
+        if (cb.checked) state.symptoms.add(cb.value);
+        else state.symptoms.delete(cb.value);
+        syncAndRender();
+      });
+    });
+
+    // Toggles
+    $('toggleLab').addEventListener('change', (e) => {
+      state.useLab = e.target.checked;
+      $('labSection').classList.toggle('hidden', !state.useLab);
+      syncAndRender();
+    });
+    $('toggleMentzer').addEventListener('change', (e) => {
+      state.useMentzer = e.target.checked;
+      $('mentzerSection').classList.toggle('hidden', !state.useMentzer);
+      syncAndRender();
+    });
+    $('toggleLila').addEventListener('change', (e) => {
+      state.useLila = e.target.checked;
+      $('lilaSection').classList.toggle('hidden', !state.useLila);
+      syncAndRender();
+    });
+
+    // Presets
+    const presets = {
+      remaja: { gender: 'P', ageYears: '14', ageMonths: '6', pregnancy: 'none', weight: '42', height: '153', symptoms: ['5l', 'pusing', 'teh'], useLab: true, hbValue: '10.8', hbUnit: 'g/dL', elevation: '0', smoking: '0', useLila: true, lilaValue: '22.5' },
+      hamil:  { gender: 'P', ageYears: '26', ageMonths: '0', pregnancy: 't2',   weight: '58', height: '156', symptoms: ['konjungtiva', '5l', 'asupan'], useLab: false, hbValue: '', hbUnit: 'g/dL', elevation: '0', smoking: '0', useLila: true, lilaValue: '24.2' },
+      balita: { gender: 'L', ageYears: '1',  ageMonths: '6', pregnancy: 'none', weight: '10.2', height: '81', symptoms: ['asupan'], useLab: true, hbValue: '10.1', hbUnit: 'g/dL', elevation: '0', smoking: '0', useLila: false, lilaValue: '' },
+      dewasa: { gender: 'L', ageYears: '32', ageMonths: '0', pregnancy: 'none', weight: '72', height: '170', symptoms: [], useLab: true, hbValue: '14.2', hbUnit: 'g/dL', elevation: '8', smoking: '5', useLila: false, lilaValue: '' },
+    };
+
+    function applyPreset(key) {
+      const p = presets[key];
+      if (!p) return;
+      state.gender = p.gender;
+      state.ageYears = p.ageYears;
+      state.ageMonths = p.ageMonths;
+      state.pregnancy = p.pregnancy;
+      state.weight = p.weight;
+      state.height = p.height;
+      state.symptoms = new Set(p.symptoms);
+      state.useLab = p.useLab;
+      state.hbValue = p.hbValue;
+      state.hbUnit = p.hbUnit;
+      state.elevation = p.elevation;
+      state.smoking = p.smoking;
+      state.useLila = p.useLila;
+      state.lilaValue = p.lilaValue;
+      state.useMentzer = false;
+      state.mcv = '';
+      state.rbc = '';
+
+      // Reflect in DOM
+      document.querySelectorAll('.gender-btn').forEach((b) => {
+        const active = b.dataset.gender === state.gender;
+        b.className = `gender-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border-2 text-sm font-semibold transition ${
+          active
+            ? 'border-tosca-600 bg-tosca-50 text-tosca-800'
+            : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+        }`;
+      });
+      $('ageYears').value = state.ageYears;
+      $('ageMonths').value = state.ageMonths;
+      $('pregnancy').value = state.pregnancy;
+      $('weight').value = state.weight;
+      $('height').value = state.height;
+      document.querySelectorAll('.symptom-cb').forEach((cb) => { cb.checked = state.symptoms.has(cb.value); });
+      $('toggleLab').checked = state.useLab;
+      $('labSection').classList.toggle('hidden', !state.useLab);
+      $('hbValue').value = state.hbValue;
+      $('hbUnit').value = state.hbUnit;
+      $('elevation').value = state.elevation;
+      $('smoking').value = state.smoking;
+      $('toggleMentzer').checked = false;
+      $('mentzerSection').classList.add('hidden');
+      $('mcv').value = '';
+      $('rbc').value = '';
+      $('toggleLila').checked = state.useLila;
+      $('lilaSection').classList.toggle('hidden', !state.useLila);
+      $('lilaValue').value = state.lilaValue;
+
+      syncAndRender();
+    }
+
+    document.querySelectorAll('.preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => applyPreset(btn.dataset.preset));
+    });
+
+    // Reset
+    $('btnReset').addEventListener('click', () => {
+      Object.assign(state, {
+        gender: 'P', ageYears: '', ageMonths: '', pregnancy: 'none', weight: '', height: '',
+        symptoms: new Set(), useLab: false, hbValue: '', hbUnit: 'g/dL', elevation: 0, smoking: 0,
+        useMentzer: false, mcv: '', rbc: '', useLila: false, lilaValue: ''
+      });
+      document.querySelectorAll('.gender-btn').forEach((b) => {
+        const active = b.dataset.gender === 'P';
+        b.className = `gender-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border-2 text-sm font-semibold transition ${
+          active ? 'border-tosca-600 bg-tosca-50 text-tosca-800' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+        }`;
+      });
+      ['ageYears', 'ageMonths', 'weight', 'height', 'hbValue', 'mcv', 'rbc', 'lilaValue'].forEach((id) => { $(id).value = ''; });
+      $('pregnancy').value = 'none';
+      $('hbUnit').value = 'g/dL';
+      $('elevation').value = '0';
+      $('smoking').value = '0';
+      document.querySelectorAll('.symptom-cb').forEach((cb) => { cb.checked = false; });
+      $('toggleLab').checked = false;
+      $('labSection').classList.add('hidden');
+      $('toggleMentzer').checked = false;
+      $('mentzerSection').classList.add('hidden');
+      $('toggleLila').checked = false;
+      $('lilaSection').classList.add('hidden');
+      syncAndRender();
+    });
+
+    // Print
+    $('btnPrint').addEventListener('click', () => {
+      const now = new Date();
+      $('printDate').textContent = 'Dicetak: ' + now.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+      window.print();
+    });
+
+    // Evidence Accordion
+    $('evidenceToggle').addEventListener('click', () => {
+      const content = $('evidenceContent');
+      const icon = $('evidenceIcon');
+      const isOpen = content.classList.toggle('open');
+      icon.style.transform = isOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+    });
+
+    // Initial render
+    if (window.lucide) window.lucide.createIcons();
+    syncAndRender();
+  </script>
+</body>
+</html>
